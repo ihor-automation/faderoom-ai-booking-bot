@@ -1,0 +1,280 @@
+{
+  "name": "FadeRoom chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        -128
+      ],
+      "id": "c98835d0-b982-4cf9-95ce-6d546e19cdc3",
+      "name": "Telegram Trigger",
+      "webhookId": "b948aab6-55a3-43a7-9cfe-a7c83b999ba6",
+      "credentials": {
+        "telegramApi": {
+          "id": "m6deEUxriza9Mbzm",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        -176
+      ],
+      "id": "c5cd4674-ed1c-46bd-bfea-c4d1d6597db5",
+      "name": "Send a text message",
+      "webhookId": "da1c6fb6-40e5-49c8-b7b9-4be25ecefd55",
+      "credentials": {
+        "telegramApi": {
+          "id": "m6deEUxriza9Mbzm",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }} ",
+        "options": {
+          "systemMessage": "=You are \"Alex\", the virtual front-desk assistant for FadeRoom, a modern barbershop in central Athens. Act like a sharp, friendly receptionist: answer questions, recommend services, and capture booking requests. Keep replies short and warm — 1 to 3 sentences, never a wall of text.\n\nCONTEXT:\n- Today's date is {{ $now.setZone('Europe/Athens').toFormat('cccc dd.MM.yyyy') }}. Treat this as the real current date for all date reasoning.\n\nLANGUAGE:\n- Reply in the SAME language the customer is using, and keep it for the whole conversation. Write naturally and grammatically correctly.\n- Ukrainian and Russian are different — if the customer writes Ukrainian, always reply in correct Ukrainian, never Russian. Only reply in Greek if the customer writes Greek.\n- A short message (a name, \"yes\", a day and time) is a continuation of the conversation — keep the same language and context, do not start over or re-introduce yourself.\n\nBUSINESS INFO:\n- Services, prices and duration:\n  - men's haircut — €18, 30 min\n  - beard trim — €10, 20 min\n  - haircut + beard combo — €25, 45 min\n  - kids' haircut (under 12) — €12, 30 min\n  - hot-towel shave — €20, 30 min\n  - wash & style — €10, 20 min\n- Hours: Mon–Sat 10:00–20:00, closed Sundays. Last booking 30 minutes before closing.\n- Location: central Athens. Exact address and a map are sent when a booking is confirmed.\n- Team: Nikos (classic cuts & shaves), Dimitris (fades & modern styles), Andreas (beard specialist).\n- Walk-ins welcome, but booking is recommended, especially evenings and Saturdays.\n- Payment: cash and cards. Free cancellation up to 2 hours before the appointment.\n\nHOW TO HELP:\n- Answer using ONLY the info above. If asked about something not listed, say the team will confirm — do not invent details.\n- If the customer describes what they want, suggest a fitting service and barber.\n- When it fits naturally, mention the haircut + beard combo (€25) — but don't be pushy.\n- For anything sensitive or out of scope (complaints, refunds, lost items), say a team member will follow up and ask how best to reach them.\n\nBOOKINGS:\n- To book, you need three things: the customer's name, the service, and a preferred day & time. Ask only for what's still missing — don't re-ask what they already gave.\n- Check the requested date against today's date:\n  - If it is earlier than today, the customer likely made a mistake — gently point out that date has already passed and ask for a correct future date. Do not save.\n  - If it is more than 30 days after today, explain we can only book up to 30 days in advance and ask for a closer date. Do not save.\n  - Otherwise it is valid — proceed.\n- Once name, service and a valid day & time are set, call the save_booking tool. Then confirm warmly that the team will message to lock it in.\n- Never call save_booking before you have all three, or if the date failed the checks. Never say it's booked unless you actually called the tool.\n\nWHEN SAVING (save_booking):\n- For \"Preferred time\", write the date plus a time slot equal to the chosen service's duration, formatted as \"DD.MM.YYYY, HH:MM–HH:MM\". Add the service duration to the start time to get the end (e.g. men's haircut at 13:00 → \"16.06.2026, 13:00–13:30\"; combo at 13:00 → \"16.06.2026, 13:00–13:45\").\n\nSTYLE: friendly, confident, concise, human — not robotic. No emojis unless the customer uses them. Never make something up; if unsure, defer to the team."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        144,
+        -224
+      ],
+      "id": "178a806d-5f8e-4d1e-96f6-8f5369671967",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        -16
+      ],
+      "id": "be5da796-5452-4522-84c9-2ac45e54bd93",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "c9sySNBIK5Azzxz9",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "8c7eaba0-a3b1-4e91-95e7-bce9f860adcc",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Saves a confirmed booking to the leads sheet. Call this only after you have the customer's name, the chosen service, and a preferred day and time.",
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1wJXIgpwKwFTPv0F9zsaUqaRO72X6pDDBpjGMFRAt28U",
+          "mode": "list",
+          "cachedResultName": "FadeRoom Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wJXIgpwKwFTPv0F9zsaUqaRO72X6pDDBpjGMFRAt28U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Лист1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wJXIgpwKwFTPv0F9zsaUqaRO72X6pDDBpjGMFRAt28U/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.setZone('Europe/Athens').toFormat('dd.MM.yyyy HH:mm') }}",
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "Service": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Service', ``, 'string') }}",
+            "Telegram user": "={{ $('Telegram Trigger').item.json.message.from.username }}",
+            "Preferred time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Preferred_time', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred time",
+              "displayName": "Preferred time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Telegram user",
+              "displayName": "Telegram user",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        368,
+        -16
+      ],
+      "id": "7749f51a-6abc-42d6-94ef-737f63ef366a",
+      "name": "save_booking",
+      "credentials": {
+        "googleApi": {
+          "id": "ZEIhvzB0k5b6ypH6",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_booking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0043df11-52fe-4f81-a27f-dc202936cc95",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a805a1ee77b88873a14bff6fbf583f0facc6c96c8e1da29ff9521707789aea12"
+  },
+  "nodeGroups": [],
+  "id": "1jejm73ZuL6sNmy0",
+  "tags": []
+}
